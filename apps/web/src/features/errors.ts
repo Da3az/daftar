@@ -74,17 +74,26 @@ const unreachable: Refusal = {
   title: 'The server could not be reached',
   detail: 'Nothing was sent. Your entries are kept — try again.',
 };
-const serverFault = (what: string): Refusal => ({
-  tone: 'danger',
-  field: 'form',
-  title: 'The server had a problem (500)',
-  detail: `${what} Your entries are kept — try again.`,
-});
+/** The real status when there is one: a 415 shown as "(500)" sends the reader to the wrong place. */
+const serverFault = (what: string, error?: unknown): Refusal => {
+  const status = error instanceof ApiError ? error.status : undefined;
+  return {
+    tone: 'danger',
+    field: 'form',
+    title:
+      status === undefined
+        ? 'Something went wrong'
+        : status >= 500
+          ? `The server had a problem (${status})`
+          : `The server refused the request (${status})`,
+    detail: `${what} Your entries are kept — try again.`,
+  };
+};
 
 /** Every refusal an order can get, in words, next to the control that caused it. */
 export function describeOrderError(error: unknown, setAsideNote = ''): Refusal {
   if (error instanceof NetworkError) return unreachable;
-  if (!(error instanceof ApiError)) return serverFault('The order was not placed.');
+  if (!(error instanceof ApiError)) return serverFault('The order was not placed.', error);
   if (error.status === 429) return rateLimited(error, ORDER_LIMIT);
   const { body } = error;
   switch (error.code) {
@@ -159,13 +168,13 @@ export function describeOrderError(error: unknown, setAsideNote = ''): Refusal {
         detail: body.message,
       };
     default:
-      return serverFault('The order was not placed.');
+      return serverFault('The order was not placed.', error);
   }
 }
 
 export function describeCancelError(error: unknown): Refusal {
   if (error instanceof NetworkError) return unreachable;
-  if (!(error instanceof ApiError)) return serverFault('The order was not cancelled.');
+  if (!(error instanceof ApiError)) return serverFault('The order was not cancelled.', error);
   if (error.status === 429) return rateLimited(error, ORDER_LIMIT);
   switch (error.code) {
     case 'not_a_guest':
@@ -186,7 +195,7 @@ export function describeCancelError(error: unknown): Refusal {
         detail: 'It may have been a market order that never rested. The list has been refreshed.',
       };
     default:
-      return serverFault('The order was not cancelled.');
+      return serverFault('The order was not cancelled.', error);
   }
 }
 
@@ -196,7 +205,7 @@ export function describeCashError(
   setAsideNote = '',
 ): Refusal {
   if (error instanceof NetworkError) return unreachable;
-  if (!(error instanceof ApiError)) return serverFault('No money moved.');
+  if (!(error instanceof ApiError)) return serverFault('No money moved.', error);
   if (error.code === 'deposit_limit')
     return {
       tone: 'warning',
@@ -253,7 +262,7 @@ export function describeCashError(
     case 'not_a_guest':
       return noSession;
     default:
-      return serverFault('No money moved.');
+      return serverFault('No money moved.', error);
   }
 }
 
@@ -269,5 +278,5 @@ export function describeGuestError(error: unknown): Refusal {
       retryAfter: wait,
     };
   }
-  return serverFault('No account was created.');
+  return serverFault('No account was created.', error);
 }
