@@ -47,6 +47,10 @@ services:
       DAFTAR_NAIVE_IDEMPOTENCY: 'false'
       EXCHANGE_BOTS_ENABLED: 'true'
       OUTBOX_WORKER_ENABLED: 'true'
+      # The relay runs only in `workers`, publishing to Kafka. Without this the
+      # API defaults to the direct publisher and starts a second relay that
+      # claims the outbox rows first, so Kafka and its consumers get nothing.
+      OUTBOX_PUBLISHER: kafka
       LIVE_PUSH_ENABLED: 'true'
       ADMIN_TOKEN: ${ADMIN_TOKEN:?}
       # The unauthenticated legacy API stays off in production.
