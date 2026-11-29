@@ -133,7 +133,10 @@ export class HttpApiClient implements ApiClient {
     startingCash: CashAmount;
     created: boolean;
   }> {
-    const { status, body } = await this.#send('POST', '/guest');
+    // `{}`, not no body: behind the tunnel a body-less POST reaches Fastify
+    // without a content-type but still marked as carrying a body, and is
+    // refused with 415.
+    const { status, body } = await this.#send('POST', '/guest', { body: {} });
     return {
       ...(body as { participant: Participant; startingCash: CashAmount }),
       created: status === 201,
@@ -141,7 +144,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   async logout(): Promise<void> {
-    await this.#send('POST', '/logout');
+    await this.#send('POST', '/logout', { body: {} });
   }
 
   async getMe(): Promise<Me | null> {
