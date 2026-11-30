@@ -8,7 +8,7 @@ export const CommandEmpty = C.Empty;
 export function CommandInput(props: ComponentProps<typeof C.Input>) {
   return (
     <C.Input
-      className="w-full border-b border-line bg-transparent px-7 py-6 text-lg outline-none placeholder:text-ink-3"
+      className="w-full border-b border-line bg-transparent px-7 py-6 text-lg outline-none placeholder:text-ink-3 focus-visible:shadow-none"
       {...props}
     />
   );
